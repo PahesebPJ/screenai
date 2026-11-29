@@ -36,3 +36,8 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Claude Code worktrees
+.claude/
+.ruff_cache/
+.pytest_cache/

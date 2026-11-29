@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "screenai"
+version = "0.2.0"
+description = "Desktop voice/chat assistant for Hyprland with on-demand screen vision, desktop actions, memory and reminders"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["google-genai>=1.0"]
+
+[project.optional-dependencies]
+claude = ["anthropic>=2.0"]
+openai = ["openai>=1.50"]
+tts = ["piper-tts"]
+whisper = ["faster-whisper"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+screenai = "screenai.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
