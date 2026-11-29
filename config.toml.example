@@ -1,27 +1,98 @@
-# ScreenAI — Configuración de ejemplo
-# Copia este archivo como config.toml y agrega tu API key:
-#   cp config.toml.example config.toml
-#   nano config.toml
+# ScreenAI — configuración de ejemplo (formato v2)
+# Copia este archivo a ~/.config/screenai/config.toml (install.sh lo hace por ti) y luego:
+#   screenai setup                      # TUI interactiva
+#   screenai provider key gemini        # guarda la API key sin mostrarla
+#   screenai config validate            # comprueba la configuración
+# Todas las claves son opcionales: lo que no pongas usa el valor por defecto.
 
-[api]
-provider = "gemini"
-model    = "gemini-3.8-flash"
-# Consigue tu API key gratis en: https://aistudio.google.com
-api_key  = "PEGA_TU_GEMINI_API_KEY_AQUI"
+[models]
+# "auto": cada petición empieza en el modelo `fast`; si es difícil, el asistente escala a `deep`.
+# "fixed": siempre usa `fixed` ("proveedor:modelo").
+mode     = "auto"
+provider = "gemini"          # gemini | claude | openai | ollama
+fixed    = ""                # p. ej. "claude:claude-opus-5-5" o "ollama:qwen3:8b"
+# Solo ante 429/503/timeout se prueba esta lista, en orden (nunca ante errores de clave o de petición).
+fallback = []
+max_steps = 8
+
+# Cada nivel acepta "modelo" (del proveedor de su tabla) o "proveedor:modelo" para mezclar.
+# Lista los modelos disponibles con: screenai model list --provider <proveedor>
+[models.gemini]
+fast = "gemini-3.5-flash-lite"
+deep = "gemini-3.5-flash"
+
+[models.claude]
+fast = "claude-sonnet-5-5"
+deep = "claude-opus-5-5"
+
+[models.openai]
+fast = ""
+deep = ""
+
+[models.ollama]
+fast = "qwen3:8b"
+deep = "qwen3:8b"            # o "claude:claude-opus-5-5" para escalar a la nube
+vision_model = "gemma3:4b"   # describe la pantalla cuando el modelo de texto no ve imágenes
+
+[providers.gemini]
+# Consigue tu API key en https://aistudio.google.com (o usa GEMINI_API_KEY)
+api_key = "PEGA_TU_GEMINI_API_KEY_AQUI"
+
+[providers.claude]
+api_key = ""                 # o ANTHROPIC_API_KEY
+refusal_fallback = true
+
+[providers.openai]
+api_key = ""                 # o OPENAI_API_KEY
+base_url = ""                # vacío = OpenAI; p. ej. http://localhost:1234/v1 para LM Studio
+
+[providers.ollama]
+host = "http://localhost:11434"
+keep_alive = "5m"            # tiempo que el modelo queda cargado en VRAM tras usarse
 
 [capture]
-mode   = "fullscreen"
-output = "/tmp/screenai/screenshot.png"
+format  = "jpeg"             # jpeg | png
+quality = 80
+dir     = "/tmp/screenai"
+
+[stt]
+# Transcripción de voz cuando el modelo activo no acepta audio (Claude, OpenAI, Ollama).
+# auto = Gemini si hay key, si no OpenAI, si no Whisper local (screenai stt enable-whisper).
+engine = "auto"              # auto | gemini | openai | whisper
+whisper_model = "small"
 
 [tts]
-# Motor de voz: "piper" (alta calidad, local) o "espeak" (siempre disponible)
-engine = "piper"
-# Modelo de voz piper — ver voces disponibles en ~/.local/share/piper/voices/
-voice  = "es_ES-sharvard-medium"
-# Velocidad de habla para espeak (palabras por minuto)
-speed  = 145
+enabled = true
+engine  = "piper"            # piper | espeak | none
+voice   = "es_ES-sharvard-medium"
+speed   = 145                # solo espeak (palabras por minuto)
+
+[actions]
+# Permiso de cada herramienta: ask (preguntar) | allow (sin preguntar) | deny (desactivada)
+capture_screen  = "allow"
+open_site       = "ask"
+open_url        = "ask"
+launch_app      = "ask"
+remember        = "allow"
+recall          = "allow"
+set_reminder    = "ask"
+list_reminders  = "allow"
+cancel_reminder = "ask"
+
+[sites]
+# Sitios donde el asistente puede buscar; {q} es la búsqueda. Añade más con `screenai site add`.
+youtube     = "https://www.youtube.com/results?search_query={q}"
+crunchyroll = "https://www.crunchyroll.com/search?q={q}"
+google      = "https://www.google.com/search?q={q}"
+
+[memory]
+# Bóveda memoseb propia del asistente (separada de la memoria de desarrollo).
+enabled = true
+db      = "~/.local/share/screenai/memory.sqlite"
+project = "screenai-assistant"
+briefing_tokens = 400
 
 [ui]
-# Mostrar preview del texto como notificación mientras habla
 show_notification     = true
 notification_duration = 12000
+panel = true

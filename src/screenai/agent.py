@@ -37,6 +37,8 @@ TOOL_GUIDE = """Herramientas:
 - No sabes qué hay en la pantalla salvo que llames a capture_screen. Úsala solo si la petición lo requiere.
 - Para abrir sitios, buscar en ellos o lanzar apps usa las herramientas correspondientes; el usuario
   confirmará la acción. Si la rechaza, no insistas: díselo en una frase.
+- Para buscar en webs (YouTube, Crunchyroll…) prefiere open_site sobre launch_app. Si launch_app dice que
+  el nombre es ambiguo, pregunta al usuario cuál de las opciones quiere.
 - Usa remember para guardar datos duraderos que el usuario te pida recordar o preferencias claras,
   y recall cuando necesites algo que podrías haber aprendido antes.
 - Tras ejecutar acciones, confirma en una frase lo que hiciste."""

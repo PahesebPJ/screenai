@@ -355,7 +355,7 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--speak", action="store_true", help="leer la respuesta en voz alta")
     a.add_argument("--notify", action="store_true", help="mostrar notificaciones")
     a.add_argument("--json", action="store_true")
-    a.add_argument("--confirm", choices=("auto", "notify", "zenity", "terminal"), default="auto",
+    a.add_argument("--confirm", choices=("auto", "panel", "notify", "zenity", "terminal"), default="auto",
                    help="cómo pedir permiso para acciones")
     a.add_argument("-v", "--verbose", action="store_true")
     a.set_defaults(func=cmd_ask)
@@ -417,6 +417,8 @@ def main(argv: list[str] | None = None) -> int:
         return _err(str(e))
     except ProviderError as e:
         return _err(e.user_message())
+    except ScreenAIError as e:
+        return _err(str(e))
     except KeyboardInterrupt:
         return 130
 
