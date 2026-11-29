@@ -149,7 +149,7 @@ def test_add_writes_store_and_units(sched, runner, systemd_dir, tmp_path):
 
     service = (systemd_dir / f"screenai-reminder-{r.id}.service").read_text()
     assert "Type=oneshot" in service
-    assert f"ExecStart={sys.executable} -m screenai.cli remind fire {r.id}" in service
+    assert f"ExecStart={sys.executable} -P -m screenai.cli remind fire {r.id}" in service
     assert "tomar agua" not in service
 
     assert runner.calls == [["daemon-reload"], ["enable", "--now", f"screenai-reminder-{r.id}.timer"]]
@@ -159,7 +159,7 @@ def test_exec_start_is_quoted_for_systemd(sched, systemd_dir, monkeypatch):
     monkeypatch.setattr(scheduler.sys, "executable", "/opt/my env/100%/bin/python")
     r = sched.add("08:00", "x")
     service = (systemd_dir / f"screenai-reminder-{r.id}.service").read_text()
-    assert 'ExecStart="/opt/my env/100%%/bin/python" -m screenai.cli remind fire' in service
+    assert 'ExecStart="/opt/my env/100%%/bin/python" -P -m screenai.cli remind fire' in service
 
 
 def test_service_forwards_isolation_env(sched, systemd_dir, monkeypatch, tmp_path):

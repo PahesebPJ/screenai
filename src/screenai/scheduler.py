@@ -288,7 +288,7 @@ class Scheduler:
         return self.systemd_dir / f"{name}.service", self.systemd_dir / f"{name}.timer"
 
     def service_text(self, reminder: Reminder) -> str:
-        exec_line = " ".join(_quote_exec(a) for a in (sys.executable, "-m", "screenai.cli", "remind", "fire",
+        exec_line = " ".join(_quote_exec(a) for a in (sys.executable, "-P", "-m", "screenai.cli", "remind", "fire",
                                                       reminder.id))
         env = [f"Environment={_quote_exec(f'{k}={os.environ[k]}')}" for k in ("SCREENAI_CONFIG_DIR",
                "SCREENAI_DATA_DIR") if os.environ.get(k)]

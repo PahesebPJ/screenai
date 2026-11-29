@@ -77,11 +77,17 @@ def call(config: Config, spec: ModelSpec, *, system: str, messages: list[Message
          on_switch: Callable[[ModelSpec, ProviderError], None] | None = None) -> tuple[Turn, ModelSpec]:
     """Run one turn with the retry policy. Returns the turn and the spec that actually answered."""
     chain: list[tuple[ModelSpec, float]] = [(spec, 0.0), (spec, BACKOFF_SECONDS)]
-    chain += [(fb, 0.0) for fb in fallback_specs(config) if fb != spec]
+    seen = {(spec.provider, spec.model)}
+    for fb in fallback_specs(config):
+        if (fb.provider, fb.model) not in seen:
+            seen.add((fb.provider, fb.model))
+            chain.append((fb, 0.0))
     last: ProviderError | None = None
+    previous = spec
     for current, delay in chain:
-        if last is not None and on_switch:
+        if last is not None and on_switch and current != previous:
             on_switch(current, last)
+        previous = current
         if delay:
             sleep(delay)
         try:

@@ -58,7 +58,7 @@ def ensure_layer_shell_preload(argv: list[str] | None = None) -> bool:
     env[ENV_ORIG_PRELOAD] = current
     env["LD_PRELOAD"] = f"{lib}:{current}" if current else lib
     args = sys.argv[1:] if argv is None else argv
-    os.execve(sys.executable, [sys.executable, "-m", "screenai.daemon.panel", *args], env)
+    os.execve(sys.executable, [sys.executable, "-P", "-m", "screenai.daemon.panel", *args], env)
     return True
 
 
@@ -677,7 +677,8 @@ def run_app(hidden: bool, config_path: str | None) -> int:
         try:
             server.start()
         except ipc.AlreadyRunning:
-            ipc.send({"cmd": "toggle"})
+            if not hidden:
+                ipc.send({"cmd": "toggle"})
             app.quit()
             return
         except OSError as e:
@@ -723,8 +724,9 @@ def main(argv: list[str] | None = None) -> int:
             ipc.send({"cmd": "toggle"})
         return 0
     ensure_layer_shell_preload(argv)
-    logging.basicConfig(level=os.environ.get("SCREENAI_LOG", "WARNING").upper(),
-                        format="%(asctime)s %(name)s: %(message)s", stream=sys.stderr)
+    # Only our logger follows SCREENAI_LOG: SDK debug logs would include screenshots and memory payloads.
+    logging.basicConfig(level="WARNING", format="%(asctime)s %(name)s: %(message)s", stream=sys.stderr)
+    logging.getLogger("screenai").setLevel(os.environ.get("SCREENAI_LOG", "WARNING").upper())
     return run_app(args.hidden, args.config)
 
 

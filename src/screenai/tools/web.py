@@ -16,7 +16,7 @@ from ..providers.base import ToolSpec
 from .base import Tool, ToolArgumentError, ToolContext, ToolOutput, require_str
 
 MAX_QUERY = 200
-MAX_URL = 2000
+MAX_URL = 500
 DISPLAY_NAMES = {"youtube": "YouTube", "tiktok": "TikTok", "github": "GitHub"}
 
 

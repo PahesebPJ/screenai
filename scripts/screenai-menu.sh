@@ -33,6 +33,7 @@ if [[ "$PROMPT" == "📷"* ]]; then
     ARGS+=(--screen)
     PROMPT="${PROMPT#📷}"
     PROMPT="${PROMPT# }"
+    [[ -z "${PROMPT// /}" ]] && PROMPT="¿Qué hay en esta pantalla?"
 fi
 
 notify-send "ScreenAI" "🤖 Pensando..." -t 15000 -u low

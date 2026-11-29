@@ -1,17 +1,16 @@
 from __future__ import annotations
 
 import subprocess
-from pathlib import Path
 from typing import Any
 
-from ..config import Config
+from ..config import Config, runtime_dir
 from ..providers.base import Media, ToolSpec
 from .base import Tool, ToolContext, ToolOutput
 
 
 def capture(config: Config) -> Media:
     """Full-screen capture with grim. Raises RuntimeError with a user-safe message on failure."""
-    out_dir = Path(config.get("capture.dir", "/tmp/screenai"))
+    out_dir = runtime_dir(config)
     out_dir.mkdir(parents=True, exist_ok=True)
     fmt = config.get("capture.format", "jpeg")
     if fmt == "png":
@@ -26,7 +25,9 @@ def capture(config: Config) -> Media:
         raise RuntimeError("grim no está instalado (sudo pacman -S grim)") from None
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
         raise RuntimeError(f"no se pudo capturar la pantalla ({type(e).__name__})") from None
-    return Media(data=path.read_bytes(), mime=mime)
+    data = path.read_bytes()
+    path.unlink(missing_ok=True)
+    return Media(data=data, mime=mime)
 
 
 def _run(args: dict[str, Any], ctx: ToolContext) -> ToolOutput:

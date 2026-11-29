@@ -29,11 +29,14 @@ def resolve_engine(config: Config) -> str:
     engine = config.get("stt.engine", "auto")
     if engine in ENGINES:
         return engine
+    whisper_installed = importlib.util.find_spec("faster_whisper") is not None
+    if config.get("models.provider") == "ollama" and whisper_installed:
+        return "whisper"  # local setups keep the voice on-device when they can
     if config.api_key("gemini"):
         return "gemini"
     if _openai_usable(config):
         return "openai"
-    if importlib.util.find_spec("faster_whisper") is not None:
+    if whisper_installed:
         return "whisper"
     raise ScreenAIError(_NO_ENGINE_HINT)
 
@@ -128,7 +131,7 @@ def cmd_enable_whisper(args) -> int:
     if not args.yes and not _confirm("¿Instalar faster-whisper en el venv de screenai? [s/N]"):
         print("Cancelado.")
         return 1
-    result = subprocess.run([sys.executable, "-m", "pip", "install", "faster-whisper"], check=False)
+    result = subprocess.run([sys.executable, "-P", "-m", "pip", "install", "faster-whisper"], check=False)
     if result.returncode != 0:
         print("screenai: falló la instalación de faster-whisper", file=sys.stderr)
         return result.returncode

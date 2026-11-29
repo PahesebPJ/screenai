@@ -78,7 +78,8 @@ class ClaudeProvider:
     def _convert(self, messages: list[Message]) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
         used_ids: set[str] = set()
-        id_map: dict[str, str] = {}
+        # raw id -> new ids in call order; results (same order as calls) consume them one by one.
+        id_map: dict[str, list[str]] = {}
         dropped: set[str] = set()
         last_is_tool_results = False
 
@@ -115,22 +116,26 @@ class ClaudeProvider:
                     for b in blocks:
                         if b.get("type") == "tool_use":
                             used_ids.add(str(b["id"]))
-                            id_map[str(b["id"])] = str(b["id"])
+                            id_map.setdefault(str(b["id"]), []).append(str(b["id"]))
                 else:
                     blocks = []
                     if m.text:
                         blocks.append({"type": "text", "text": m.text})
                     for c in m.tool_calls:
                         new_id = unique(c.id)
-                        id_map[c.id] = new_id
+                        id_map.setdefault(c.id, []).append(new_id)
                         blocks.append({"type": "tool_use", "id": new_id, "name": c.name, "input": c.arguments})
                 if blocks:
                     out.append({"role": "assistant", "content": blocks})
             elif m.role == "tool":
-                results = [
-                    {"type": "tool_result", "tool_use_id": id_map.get(r.call_id) or sanitize_id(r.call_id),
-                     "content": r.content, "is_error": r.is_error}
-                    for r in m.tool_results if r.call_id not in dropped]
+                results = []
+                for r in m.tool_results:
+                    if r.call_id in dropped:
+                        continue
+                    queue = id_map.get(r.call_id) or []
+                    tool_use_id = queue.pop(0) if queue else sanitize_id(r.call_id)
+                    results.append({"type": "tool_result", "tool_use_id": tool_use_id,
+                                    "content": r.content, "is_error": r.is_error})
                 if not results:
                     continue
                 if last_is_tool_results:

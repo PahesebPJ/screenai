@@ -6,7 +6,7 @@ set -euo pipefail
 
 HYPR_CONF="$HOME/.config/hypr/conf.d/screenai.conf"
 BIN="$HOME/.local/bin"
-TMP="/tmp/screenai"
+TMP="${XDG_RUNTIME_DIR:-/tmp/screenai-$(id -u)}"; [[ -n "${XDG_RUNTIME_DIR:-}" ]] && TMP="$TMP/screenai"
 PID_FILE="$TMP/recording.pid"
 
 is_enabled() {
@@ -40,14 +40,18 @@ stop_activity() {
         rm -f "$PID_FILE"
         [[ -n "$REC_PID" ]] && kill -INT "$REC_PID" 2>/dev/null || true
     fi
-    pkill -f "pw-play .*screenai/response.wav" 2>/dev/null || true
-    pkill -f "espeak-ng -v es" 2>/dev/null || true
+    if [[ -f "$TMP/tts.pid" ]]; then
+        TTS_PID=$(cat "$TMP/tts.pid" 2>/dev/null || echo "")
+        case "$(cat "/proc/$TTS_PID/comm" 2>/dev/null)" in
+            pw-play | aplay | paplay | mpv | espeak-ng) kill -TERM "$TTS_PID" 2>/dev/null || true ;;
+        esac
+    fi
 }
 
 enable() {
     write_config on
     hyprctl reload >/dev/null 2>&1 || true
-    notify-send "ScreenAI 🟢" "Activado: Super+V voz · Super+Shift+S menú · Super+Shift+A chat" -t 4000 -u low
+    notify-send "ScreenAI 🟢" "Activado: Super+V voz · Super+Shift+S menú · Super+Shift+A chat" -t 4000 -u low || true
     echo "ScreenAI: ACTIVADO"
 }
 
@@ -55,7 +59,7 @@ disable() {
     stop_activity
     write_config off
     hyprctl reload >/dev/null 2>&1 || true
-    notify-send "ScreenAI 🔴" "Desactivado (Super+V vuelve a pegar)" -t 4000 -u low
+    notify-send "ScreenAI 🔴" "Desactivado (Super+V vuelve a pegar)" -t 4000 -u low || true
     echo "ScreenAI: DESACTIVADO"
 }
 

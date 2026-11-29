@@ -28,7 +28,7 @@ def test_preload_reexecs_once_with_library(monkeypatch):
     monkeypatch.setattr(panel.os, "execve", lambda exe, argv, env: calls.append((argv, env)))
     panel.ensure_layer_shell_preload(["--hidden"])
     argv, env = calls[0]
-    assert argv[1:] == ["-m", "screenai.daemon.panel", "--hidden"]
+    assert argv[1:] == ["-P", "-m", "screenai.daemon.panel", "--hidden"]
     assert env["LD_PRELOAD"] == "/usr/lib/libgtk4-layer-shell.so"
 
 

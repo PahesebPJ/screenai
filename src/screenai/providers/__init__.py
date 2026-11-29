@@ -1,7 +1,9 @@
 """Provider registry. Adapters are imported lazily so a missing optional SDK only breaks that provider."""
 from __future__ import annotations
 
+import hashlib
 import importlib
+import json
 
 from ..config import PROVIDERS, Config
 from ..errors import ProviderError
@@ -14,13 +16,21 @@ _MODULES = {
     "ollama": ("screenai.providers.ollama", "OllamaProvider"),
 }
 
-_cache: dict[tuple[int, str], Provider] = {}
+_cache: dict[tuple[str, str], Provider] = {}
+
+
+def cache_key(name: str, config: Config) -> tuple[str, str]:
+    """Same provider settings (incl. resolved key) → same instance, so the long-lived chat daemon reuses
+    clients and capability caches across config reloads instead of accumulating one per request."""
+    settings = {**config.provider_settings(name), "api_key": config.api_key(name)}
+    digest = hashlib.sha256(json.dumps(settings, sort_keys=True, default=str).encode()).hexdigest()
+    return name, digest
 
 
 def get_provider(name: str, config: Config) -> Provider:
     if name not in PROVIDERS:
         raise ProviderError("config", f"proveedor desconocido: {name!r}", provider=name)
-    key = (id(config), name)
+    key = cache_key(name, config)
     if key in _cache:
         return _cache[key]
     module_name, cls_name = _MODULES[name]

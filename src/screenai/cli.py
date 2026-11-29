@@ -9,6 +9,7 @@ import argparse
 import getpass
 import importlib
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -72,7 +73,7 @@ def cmd_ask(args) -> int:
         if args.verbose:
             print(f"· {kind}: {json.dumps(data, ensure_ascii=False, default=str)}", file=sys.stderr)
 
-    tmp = Path(config.get("capture.dir", "/tmp/screenai"))
+    tmp = cfgmod.runtime_dir(config)
     tmp.mkdir(parents=True, exist_ok=True)
     agent = Agent(config, confirmer=_confirmer(config, args.confirm), on_event=on_event)
     try:
@@ -130,9 +131,10 @@ def cmd_config(args) -> int:
     elif action == "set":
         if not args.key or args.value is None:
             return _err("uso: screenai config set <clave> <valor>")
-        if args.key.split(".")[-1] in cfgmod.SECRET_KEYS:
+        value = cfgmod.parse_cli_value(args.value)
+        if args.key.split(".")[-1] in cfgmod.SECRET_KEYS or cfgmod.contains_secret(value):
             return _err("para claves secretas usa: screenai provider key <proveedor>")
-        cfgmod.set_value(config, args.key, cfgmod.parse_cli_value(args.value))
+        cfgmod.set_value(config, args.key, value)
         problems = config.validate()
         print(f"✔ {args.key} actualizado")
         for p in problems:
@@ -278,6 +280,8 @@ def cmd_site(args) -> int:
     if args.action == "add":
         if not args.name or not args.url:
             return _err("uso: screenai site add <nombre> <url con {q}>")
+        if not re.fullmatch(r"[a-z0-9_-]{1,40}", args.name.lower()):
+            return _err("el nombre solo puede tener letras, números, '-' o '_' (sin puntos ni espacios)")
         if not args.url.startswith(("https://", "http://")) or "{q}" not in args.url:
             return _err("la URL debe empezar por http(s):// y contener {q}")
         cfgmod.set_value(config, f"sites.{args.name.lower()}", args.url)

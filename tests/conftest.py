@@ -69,6 +69,6 @@ class FakeProvider:
 def install_fake():
     def _install(config: cfgmod.Config, name: str, script: list, **kw) -> FakeProvider:
         fake = FakeProvider(name, script, **kw)
-        providers._cache[(id(config), name)] = fake
+        providers._cache[providers.cache_key(name, config)] = fake
         return fake
     return _install

@@ -163,7 +163,7 @@ def test_cli_enable_whisper_confirms_installs_and_sets(make_config, monkeypatch,
 
     accepted = parse(["stt", "enable-whisper"], cfg.path)
     assert accepted.func(accepted) == 0
-    assert runs == [([sys.executable, "-m", "pip", "install", "faster-whisper"], False)]
+    assert runs == [([sys.executable, "-P", "-m", "pip", "install", "faster-whisper"], False)]
     assert cfgmod.load(cfg.path).get("stt.engine") == "whisper"
 
 

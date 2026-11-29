@@ -85,7 +85,7 @@ def binary() -> str | None:
 
 
 def _clean(text: str) -> str:
-    return text.strip().lstrip("-").strip()
+    return re.sub(r"^[\s-]+", "", text).strip()
 
 
 def _ensure_db_dir(path: Path) -> None:
@@ -103,7 +103,8 @@ def run(config: Config, *args: str) -> dict[str, Any]:
         raise MemoryClientError("memoseb no está instalado")
     path = db_path(config)
     _ensure_db_dir(path)
-    cmd = [exe, "--db", str(path), "--project", project_id(config), "--json", *args]
+    # Our --db/--project go last: memoseb lets the last occurrence win, so no argument can override them.
+    cmd = [exe, *args, "--json", "--project", project_id(config), "--db", str(path)]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT_S, check=False)
     except subprocess.TimeoutExpired:
@@ -288,7 +289,7 @@ def tools(config: Config) -> list[Tool]:
     if not enabled(config) or not binary():
         return []
     return [
-        Tool(spec=REMEMBER_SPEC, run=_run_remember, describe=_describe_remember, default_policy="allow"),
+        Tool(spec=REMEMBER_SPEC, run=_run_remember, describe=_describe_remember, default_policy="ask"),
         Tool(spec=RECALL_SPEC, run=_run_recall, describe=_describe_recall, default_policy="allow"),
     ]
 

@@ -5,8 +5,8 @@ set -euo pipefail
 
 SCREENAI_HOME="${SCREENAI_HOME:-$HOME/.local/share/screenai}"
 SCREENAI_BIN="${SCREENAI_BIN:-$SCREENAI_HOME/venv/bin/screenai}"
-TMP="/tmp/screenai"
-mkdir -p "$TMP"
+TMP="${XDG_RUNTIME_DIR:-/tmp/screenai-$(id -u)}"; [[ -n "${XDG_RUNTIME_DIR:-}" ]] && TMP="$TMP/screenai"
+mkdir -p -m 700 "$TMP"
 chmod 700 "$TMP" 2>/dev/null || true
 
 PID_FILE="$TMP/recording.pid"

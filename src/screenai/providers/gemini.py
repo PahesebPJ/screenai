@@ -7,6 +7,7 @@ from ..errors import ProviderError, kind_from_status
 from .base import Effort, Message, ToolCall, ToolSpec, Turn
 
 TIMEOUT_MS = 90_000
+FOREIGN_THOUGHT_SIGNATURE = b"skip_thought_signature_validator"
 
 
 class GeminiProvider:
@@ -53,7 +54,11 @@ class GeminiProvider:
                 if m.text:
                     parts.append(types.Part.from_text(text=m.text))
                 for c in m.tool_calls:
-                    parts.append(types.Part(function_call=types.FunctionCall(id=c.id, name=c.name, args=c.arguments)))
+                    # Calls made by another provider carry no Gemini thought signature; Gemini 3 rejects
+                    # unsigned function calls in history unless this documented placeholder is sent.
+                    parts.append(types.Part(
+                        function_call=types.FunctionCall(id=c.id, name=c.name, args=c.arguments),
+                        thought_signature=FOREIGN_THOUGHT_SIGNATURE))
                 out.append(types.Content(role="model", parts=parts))
             elif m.role == "tool":
                 parts = []

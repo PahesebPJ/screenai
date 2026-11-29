@@ -19,7 +19,7 @@ def _err(msg: str) -> int:
 
 def start_daemon(config_path: str | None = None, *, hidden: bool = False) -> bool:
     """Launch the panel detached and wait until it answers; False when it never came up."""
-    cmd = [sys.executable, "-m", "screenai.daemon.panel"]
+    cmd = [sys.executable, "-P", "-m", "screenai.daemon.panel"]
     if hidden:
         cmd.append("--hidden")
     if config_path:

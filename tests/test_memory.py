@@ -58,8 +58,9 @@ def test_run_always_passes_db_project_json(cfg, fake_memoseb, tmp_path):
     memory.run(cfg, "recall", "algo")
     cmd = fake.calls[0]
     assert cmd[0] == "/usr/bin/memoseb"
-    assert cmd[1:7] == ["--db", str(tmp_path / "vault" / "mem.sqlite"), "--project", "proj-x", "--json",
-                        "recall"]
+    assert cmd[1:3] == ["recall", "algo"]
+    # The enforced flags go last so memoseb's last-occurrence-wins can't be overridden by arguments.
+    assert cmd[-5:] == ["--json", "--project", "proj-x", "--db", str(tmp_path / "vault" / "mem.sqlite")]
     assert (tmp_path / "vault").stat().st_mode & 0o777 == 0o700
 
 
@@ -116,7 +117,7 @@ def test_briefing_format(cfg, fake_memoseb):
     fake = fake_memoseb(stdout=envelope({"memories": [mem("Café", "Sin azúcar\ny sin leche"),
                                                       mem("Ana", "Hermana")]}))
     assert memory.briefing(cfg) == "- Café: Sin azúcar y sin leche\n- Ana: Hermana"
-    assert fake.calls[0][-3:] == ["context", "--max-tokens", "100"]
+    assert fake.calls[0][:-5][-3:] == ["context", "--max-tokens", "100"]
 
 
 def test_briefing_respects_budget(cfg, fake_memoseb):
@@ -186,7 +187,7 @@ def test_remember_tool_maps_kind_and_tags(cfg, fake_memoseb):
     assert cmd[cmd.index("--category") + 1] == "convention"
     assert cmd[cmd.index("--tags") + 1] == "preferencia"
     assert cmd[cmd.index("--title") + 1] == "Toma el café sin azúcar"
-    assert remember.default_policy == "allow"
+    assert remember.default_policy == "ask"  # memories are re-injected every session
 
 
 @pytest.mark.parametrize(("kind", "category"), [("preferencia", "convention"), ("dato", "domain"),
@@ -212,7 +213,7 @@ def test_recall_tool(cfg, fake_memoseb):
     recall = next(t for t in memory.tools(cfg) if t.name == "recall")
     out = recall.run({"query": "café", "limit": 99}, ToolContext(config=cfg))
     assert out.text == "- Café: Sin azúcar\n- Ana: Hermana"
-    assert fake.calls[0][-2:] == ["--limit", "10"]
+    assert fake.calls[0][:-5][-2:] == ["--limit", "10"]
 
 
 def test_recall_tool_empty_and_invalid(cfg, fake_memoseb):

@@ -73,16 +73,30 @@ fi
 step "Entorno de Python"
 mkdir -p "$INSTALL_DIR" "$CONF_DIR" "$BIN_DIR" "$VOICES_DIR"
 chmod 700 "$CONF_DIR"
-if [[ -d "$VENV_DIR" ]] && ! grep -q "include-system-site-packages = true" "$VENV_DIR/pyvenv.cfg" 2>/dev/null; then
-    warn "venv antiguo sin acceso a GTK del sistema: se recrea"
-    rm -rf "$VENV_DIR"
+NEEDS_NEW_VENV=false
+if [[ ! -x "$VENV_DIR/bin/python3" ]] || ! "$VENV_DIR/bin/python3" -c "" 2>/dev/null \
+    || ! grep -q "include-system-site-packages = true" "$VENV_DIR/pyvenv.cfg" 2>/dev/null; then
+    NEEDS_NEW_VENV=true
 fi
-if [[ ! -d "$VENV_DIR" ]]; then
+OLD_VENV="$VENV_DIR.old"
+if $NEEDS_NEW_VENV; then
+    # Venvs can't be moved (shebangs embed their path): park the old one and restore it on failure.
+    rm -rf "$OLD_VENV"
+    [[ -d "$VENV_DIR" ]] && mv "$VENV_DIR" "$OLD_VENV"
     python3 -m venv --system-site-packages "$VENV_DIR"
-    ok "venv creado en $VENV_DIR"
 fi
-"$VENV_DIR/bin/pip" install --quiet --upgrade pip
-"$VENV_DIR/bin/pip" install --quiet "$SCRIPT_DIR[claude,openai,tts]" && ok "screenai $VERSION instalado en el venv"
+if ! "$VENV_DIR/bin/python3" -m pip install --quiet --upgrade pip \
+    || ! "$VENV_DIR/bin/python3" -m pip install --quiet "$SCRIPT_DIR[claude,openai,tts]"; then
+    err "pip no pudo instalar screenai; no se cambió nada más (revisa la red o los mensajes de pip)"
+    if $NEEDS_NEW_VENV; then
+        rm -rf "$VENV_DIR"
+        [[ -d "$OLD_VENV" ]] && mv "$OLD_VENV" "$VENV_DIR"
+    fi
+    exit 1
+fi
+rm -rf "$OLD_VENV"
+$NEEDS_NEW_VENV && ok "venv creado en $VENV_DIR (con acceso a GTK del sistema)"
+ok "screenai $VERSION instalado en el venv"
 
 # ── 3. Piper voice ───────────────────────────────────────────────────────────
 step "Voz en español (piper)"

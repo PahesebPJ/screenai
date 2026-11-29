@@ -1,13 +1,20 @@
-"""Text-to-speech: piper (local neural voice) with espeak-ng fallback."""
+"""Text-to-speech: piper (local neural voice) with espeak-ng fallback.
+
+The running player's PID is written to `<runtime>/tts.pid` so `stop()` (panel ⏹, screenai-toggle off)
+can interrupt it from another process; an interrupted player counts as "stopped", never as a failure,
+so we don't fall through to the next player/engine and keep talking.
+"""
 from __future__ import annotations
 
 import logging
+import os
 import shutil
+import signal
 import subprocess
 import wave
 from pathlib import Path
 
-from .config import Config
+from .config import Config, default_runtime_dir, runtime_dir
 
 log = logging.getLogger(__name__)
 
@@ -17,18 +24,39 @@ PLAYERS = (
     ["paplay"],
     ["mpv", "--no-video", "--really-quiet"],
 )
+PID_FILE = "tts.pid"
 
 
-def _play(wav: Path) -> bool:
+class Stopped(Exception):
+    """The user interrupted playback."""
+
+
+def _run_tracked(cmd: list[str], pid_dir: Path, timeout: float = 300) -> int:
+    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL)
+    pid_file = pid_dir / PID_FILE
+    try:
+        pid_file.write_text(str(proc.pid))
+        try:
+            code = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            return 1
+    finally:
+        pid_file.unlink(missing_ok=True)
+    if code < 0:
+        raise Stopped
+    return code
+
+
+def _play(wav: Path, pid_dir: Path) -> bool:
     for cmd in PLAYERS:
         if not shutil.which(cmd[0]):
             continue
-        try:
-            subprocess.run([*cmd, str(wav)], check=True, capture_output=True, timeout=300)
+        if _run_tracked([*cmd, str(wav)], pid_dir) == 0:
             return True
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-            continue
-    log.warning("no audio player found (pw-play/aplay/paplay/mpv)")
+    log.warning("no audio player worked (pw-play/aplay/paplay/mpv)")
     return False
 
 
@@ -38,7 +66,6 @@ def speak_piper(text: str, voice: str, out_dir: Path) -> bool:
         log.warning("piper voice not found: %s", model)
         return False
     wav = out_dir / "response.wav"
-    out_dir.mkdir(parents=True, exist_ok=True)
     try:
         from piper.voice import PiperVoice  # type: ignore
     except ImportError:
@@ -46,7 +73,7 @@ def speak_piper(text: str, voice: str, out_dir: Path) -> bool:
             return False
         proc = subprocess.run(["piper", "--model", str(model), "--output_file", str(wav)],
                               input=text.encode(), capture_output=True, timeout=120, check=False)
-        return proc.returncode == 0 and _play(wav)
+        return proc.returncode == 0 and _play(wav, out_dir)
     try:
         piper_voice = PiperVoice.load(str(model))
         with wave.open(str(wav), "w") as wav_file:
@@ -54,35 +81,52 @@ def speak_piper(text: str, voice: str, out_dir: Path) -> bool:
     except Exception as e:  # noqa: BLE001 - piper raises arbitrary runtime errors
         log.warning("piper failed: %s", e)
         return False
-    return _play(wav)
+    try:
+        return _play(wav, out_dir)
+    finally:
+        wav.unlink(missing_ok=True)
 
 
-def speak_espeak(text: str, speed: int) -> bool:
+def speak_espeak(text: str, speed: int, out_dir: Path) -> bool:
     if not shutil.which("espeak-ng"):
         return False
-    try:
-        subprocess.run(["espeak-ng", "-v", "es", "-s", str(speed), "-a", "85", "--", text],
-                       check=True, timeout=300, capture_output=True)
-        return True
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-        return False
+    return _run_tracked(["espeak-ng", "-v", "es", "-s", str(speed), "-a", "85", "--", text], out_dir) == 0
 
 
 def speak(text: str, config: Config) -> bool:
+    """Speak `text`; returns True if spoken or interrupted by the user. Never raises."""
     text = text.strip()
     if not text or not config.get("tts.enabled", True):
         return False
     engine = config.get("tts.engine", "piper")
     if engine == "none":
         return False
-    speed = int(config.get("tts.speed", 145))
-    out_dir = Path(config.get("capture.dir", "/tmp/screenai"))
-    if engine == "piper" and speak_piper(text, config.get("tts.voice", "es_ES-sharvard-medium"), out_dir):
+    try:
+        out_dir = runtime_dir(config)
+        if engine == "piper" and speak_piper(text, config.get("tts.voice", "es_ES-sharvard-medium"), out_dir):
+            return True
+        return speak_espeak(text, int(config.get("tts.speed", 145)), out_dir)
+    except Stopped:
         return True
-    return speak_espeak(text, speed)
+    except Exception as e:  # noqa: BLE001 - speech is best-effort; callers must not crash on it
+        log.warning("tts failed: %s", e)
+        return False
 
 
-def stop() -> None:
-    """Interrupt any ongoing speech (used by toggle off / panel stop button)."""
-    for pattern in ("pw-play .*response.wav", "aplay -q .*response.wav", "espeak-ng -v es"):
-        subprocess.run(["pkill", "-f", pattern], check=False, capture_output=True)
+def stop(config: Config | None = None) -> None:
+    """Interrupt ongoing speech started by any screenai process of this user."""
+    try:
+        pid_dir = runtime_dir(config) if config else default_runtime_dir()
+        pid = int((pid_dir / PID_FILE).read_text().strip())
+    except (OSError, ValueError):
+        return
+    try:
+        comm = Path(f"/proc/{pid}/comm").read_text().strip()
+    except OSError:
+        return
+    if comm not in {cmd[0] for cmd in PLAYERS} | {"espeak-ng"}:
+        return  # stale pid file: never signal an unrelated process
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass

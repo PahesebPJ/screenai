@@ -49,7 +49,10 @@ def run(argv: list[str]) -> int:
     from .cli import main
 
     print(f"$ screenai {' '.join(argv)}")
-    code = main(argv)
+    try:
+        code = main(argv)
+    except SystemExit as e:  # argparse rejects some inputs (e.g. text starting with '-'); stay in the TUI
+        code = e.code if isinstance(e.code, int) else 2
     _gum("style", "--faint", "(Enter para continuar)", capture=False)
     input()
     return code
