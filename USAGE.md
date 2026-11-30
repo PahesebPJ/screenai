@@ -21,6 +21,9 @@ Al activar, `screenai-toggle` regenera el conf y ejecuta `hyprctl reload`. Los a
 | `Super+Shift+S` | Menú de prompts (walker, wofi o rofi) |
 | `Super+Shift+A` | Abre / oculta el chat (`screenai chat`) |
 
+Mientras ScreenAI está activado, `Super+V` y `Super+Shift+A` dejan de hacer lo que tuvieran asignado antes (pegar,
+la webapp de ChatGPT de Omarchy, etc.). `screenai-toggle off` se lo devuelve.
+
 ## 2. Modo voz
 
 1. Pulsa `Super+V` o `Super+Shift+V`. Suena un aviso y aparece «Escuchando…».

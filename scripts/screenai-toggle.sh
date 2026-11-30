@@ -23,6 +23,7 @@ unbind = SUPER, V
 bindd = SUPER SHIFT, S, ScreenAI (Menú), exec, $BIN/screenai-menu
 bindd = SUPER SHIFT, V, ScreenAI (Voz), exec, $BIN/screenai-voice
 bindd = SUPER, V, ScreenAI (Voz Rápida), exec, $BIN/screenai-voice
+unbind = SUPER SHIFT, A
 bindd = SUPER SHIFT, A, ScreenAI (Chat), exec, $BIN/screenai chat
 EOF
     else
