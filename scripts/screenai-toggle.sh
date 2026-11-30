@@ -20,6 +20,7 @@ write_config() {
 # ScreenAI — Hyprland (ESTADO: ACTIVADO) — generado por screenai-toggle
 bindd = SUPER ALT, V, ScreenAI (Activar/Desactivar), exec, $BIN/screenai-toggle
 unbind = SUPER, V
+unbind = SUPER SHIFT, S
 bindd = SUPER SHIFT, S, ScreenAI (Menú), exec, $BIN/screenai-menu
 bindd = SUPER SHIFT, V, ScreenAI (Voz), exec, $BIN/screenai-voice
 bindd = SUPER, V, ScreenAI (Voz Rápida), exec, $BIN/screenai-voice
