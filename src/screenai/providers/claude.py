@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from ..config import Config
-from ..errors import ProviderError, kind_from_status
+from ..errors import ProviderError, billing_error, kind_from_status
 from .base import Effort, Message, ToolCall, ToolSpec, Turn
 
 TIMEOUT_S = 120.0
@@ -232,6 +232,9 @@ class ClaudeProvider:
             return e
         msg = self.config.redact(str(getattr(e, "message", "") or e))[:300]
         status = getattr(e, "status_code", None)
+        billing = billing_error(str(e), provider=self.name, model=model, status=status)
+        if billing:
+            return billing
 
         def err(kind: Any, text: str = msg) -> ProviderError:
             return ProviderError(kind, text, provider=self.name, model=model, status=status)
@@ -243,7 +246,7 @@ class ClaudeProvider:
         if isinstance(e, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
             return err("auth")
         if isinstance(e, anthropic.EnforcedSpendLimitReachedError):
-            return err("bad_request")
+            return err("billing")
         if isinstance(e, anthropic.RateLimitError):
             return err("rate_limit")
         if isinstance(e, anthropic.NotFoundError):

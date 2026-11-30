@@ -32,7 +32,7 @@ fallback  = []                     # ["proveedor:modelo", ...] ante 429/5xx/time
 max_steps = 8                      # pasos máximos del bucle de herramientas
 
 [models.gemini]
-fast = "gemini-3.5-flash-lite"
+fast = "gemini-4-hydrogen"
 deep = "gemini-3.5-flash"
 
 [models.claude]

@@ -18,7 +18,7 @@ max_steps = 8
 # Cada nivel acepta "modelo" (del proveedor de su tabla) o "proveedor:modelo" para mezclar.
 # Lista los modelos disponibles con: screenai model list --provider <proveedor>
 [models.gemini]
-fast = "gemini-3.5-flash-lite"
+fast = "gemini-4-hydrogen"
 deep = "gemini-3.5-flash"
 
 [models.claude]

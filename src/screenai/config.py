@@ -26,7 +26,7 @@ DEFAULTS: dict[str, Any] = {
         "fixed": "",
         "fallback": [],
         "max_steps": 8,
-        "gemini": {"fast": "gemini-3.5-flash-lite", "deep": "gemini-3.5-flash", "vision_model": ""},
+        "gemini": {"fast": "gemini-4-hydrogen", "deep": "gemini-3.5-flash", "vision_model": ""},
         "claude": {"fast": "claude-sonnet-5-5", "deep": "claude-opus-5-5", "vision_model": ""},
         "openai": {"fast": "", "deep": "", "vision_model": ""},
         "ollama": {"fast": "qwen3:8b", "deep": "qwen3:8b", "vision_model": "gemma3:4b"},

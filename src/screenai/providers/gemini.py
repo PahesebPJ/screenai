@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..config import Config
-from ..errors import ProviderError, kind_from_status
+from ..errors import ProviderError, billing_error, kind_from_status
 from .base import Effort, Message, ToolCall, ToolSpec, Turn
 
 TIMEOUT_MS = 90_000
@@ -121,6 +121,9 @@ class GeminiProvider:
         if isinstance(e, ProviderError):
             return e
         if isinstance(e, gerrors.APIError):
+            billing = billing_error(str(e), provider=self.name, model=model, status=getattr(e, "code", None))
+            if billing:
+                return billing
             msg = self.config.redact(str(getattr(e, "message", "") or e))[:300]
             kind = kind_from_status(getattr(e, "code", None), msg)
             if kind == "unknown":

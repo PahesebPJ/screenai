@@ -35,7 +35,7 @@ Reescritura del asistente como paquete Python con bucle de herramientas. Sustitu
 - La captura de pantalla es **bajo demanda**: el modelo llama a `capture_screen` solo cuando la petición lo necesita.
   Formato por defecto JPEG calidad 80 (`capture.format`, `capture.quality`), en lugar de PNG a pantalla completa.
 - `screenai-voice` ya no adjunta captura; `screenai-menu` adjunta una solo si el prompt empieza por 📷.
-- Modelos por defecto: `gemini-3.5-flash-lite` (fast) y `gemini-3.5-flash` (deep). Modo `auto` o `fixed`.
+- Modelos por defecto: `gemini-4-hydrogen` (fast) y `gemini-3.5-flash` (deep; `gemini-4-neon` requiere facturación). Modo `auto` o `fixed`.
 - Los atajos quedan **desactivados** tras `install.sh`, para que `Super+V` siga pegando. Se activan con `screenai-toggle on`.
 - `Super+V` y `Super+Shift+V` pasan a grabar voz cuando los atajos están activos; `Super+Shift+A` abre el chat.
 - Reintentos solo ante `rate_limit` (429), `unavailable` (5xx) y `timeout`, con un reintento al mismo modelo y después
@@ -69,6 +69,8 @@ Reescritura del asistente como paquete Python con bucle de herramientas. Sustitu
 ### Corregido
 
 - Los errores reales (clave inválida, petición mal formada) ya no quedan ocultos tras la rotación de modelos.
+  Un modelo sin cuota en tu plan (429 con `limit: 0`, `insufficient_quota`, crédito agotado) muestra «Este modelo
+  requiere facturación» con el enlace de facturación del proveedor, sin reintentar ni cambiar de modelo.
   La migración desde v0.1 conserva una red de seguridad equivalente en `models.fallback`.
 - Detener la voz (⏹ del panel, `screenai-toggle off`) ya no salta al siguiente reproductor ni a espeak.
 - Escalar a `deep` solo se permite antes de ejecutar herramientas, para no repetir acciones.

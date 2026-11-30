@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-ErrorKind = Literal["auth", "rate_limit", "unavailable", "timeout", "bad_request", "not_found", "config", "unknown"]
+ErrorKind = Literal["auth", "rate_limit", "unavailable", "timeout", "bad_request", "not_found", "config", "billing", "unknown"]
 
 RETRYABLE: frozenset[str] = frozenset({"rate_limit", "unavailable", "timeout"})
 
@@ -14,6 +14,16 @@ _HINTS: dict[str, str] = {
     "not_found": "El modelo no existe o no tienes acceso (screenai model list)",
     "config": "Revisa la configuración (screenai config validate)",
 }
+
+BILLING_URLS: dict[str, str] = {
+    "gemini": "https://aistudio.google.com/apikey",
+    "openai": "https://platform.openai.com/settings/organization/billing/overview",
+    "claude": "https://console.anthropic.com/settings/billing",
+}
+
+# Markers of "this model/account has no paid quota", as opposed to a transient rate limit.
+# Gemini's ordinary 429s also mention "plan and billing details", so "billing" alone is not a signal.
+_BILLING_MARKERS = ("limit: 0", "insufficient_quota", "credit balance is too low")
 
 
 class ScreenAIError(Exception):
@@ -39,6 +49,10 @@ class ProviderError(ScreenAIError):
 
     def user_message(self) -> str:
         where = f"{self.provider}:{self.model}" if self.model else self.provider
+        if self.kind == "billing":
+            url = BILLING_URLS.get(self.provider, "")
+            tail = f": activa la facturación en {url}" if url else ""
+            return f"[{where}] Este modelo requiere facturación{tail}"
         hint = _HINTS.get(self.kind, "")
         base = f"[{where}] {self}" if where else str(self)
         return f"{base} — {hint}" if hint else base
@@ -60,3 +74,15 @@ def kind_from_status(status: int | None, message: str = "") -> ErrorKind:
     if status is not None and 400 <= status < 500:
         return "bad_request"
     return "unknown"
+
+
+def billing_error(raw_message: str, *, provider: str, model: str, status: int | None) -> ProviderError | None:
+    """Detect a quota-zero / no-credit error from the untruncated provider message.
+
+    Retrying or falling back would only hide it, so it is reported as its own non-retryable kind.
+    """
+    low = raw_message.lower()
+    if not any(marker in low for marker in _BILLING_MARKERS):
+        return None
+    return ProviderError("billing", "el modelo no tiene cuota en tu plan", provider=provider, model=model,
+                         status=status)
