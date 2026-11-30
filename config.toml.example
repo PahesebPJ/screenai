@@ -96,3 +96,4 @@ briefing_tokens = 400
 show_notification     = true
 notification_duration = 12000
 panel = true
+panel_style = "window"   # "overlay" = capa fija (layer-shell) que no se puede mover

@@ -26,12 +26,20 @@ bindd = SUPER SHIFT, V, ScreenAI (Voz), exec, $BIN/screenai-voice
 bindd = SUPER, V, ScreenAI (Voz Rápida), exec, $BIN/screenai-voice
 unbind = SUPER SHIFT, A
 bindd = SUPER SHIFT, A, ScreenAI (Chat), exec, $BIN/screenai chat
+# Chat panel: floating window, movable with Super+drag
+windowrule = float on, match:class ^(dev\.seb\.screenai)$
+windowrule = size 420 560, match:class ^(dev\.seb\.screenai)$
+windowrule = move (monitor_w-window_w-20) (monitor_h*0.05), match:class ^(dev\.seb\.screenai)$
 EOF
     else
         cat >"$HYPR_CONF" <<EOF
 # ScreenAI — Hyprland (ESTADO: DESACTIVADO) — generado por screenai-toggle
 # Super+V sigue funcionando para pegar. Activa con Super+Alt+V o: screenai-toggle on
 bindd = SUPER ALT, V, ScreenAI (Activar/Desactivar), exec, $BIN/screenai-toggle
+# Chat panel: floating window, movable with Super+drag
+windowrule = float on, match:class ^(dev\.seb\.screenai)$
+windowrule = size 420 560, match:class ^(dev\.seb\.screenai)$
+windowrule = move (monitor_w-window_w-20) (monitor_h*0.05), match:class ^(dev\.seb\.screenai)$
 EOF
     fi
 }

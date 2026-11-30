@@ -189,6 +189,7 @@ se generan en `~/.config/systemd/user/`. Ver [COMPONENTS.md](COMPONENTS.md#cli-s
 show_notification     = true      # notificación con la respuesta (con --notify)
 notification_duration = 12000     # ms
 panel                 = true      # incluir el panel de chat como primer backend de confirmación
+panel_style           = "window"  # window: ventana flotante (Super+arrastrar la mueve) · overlay: capa fija arriba a la derecha
 ```
 
 ## Prompt del sistema

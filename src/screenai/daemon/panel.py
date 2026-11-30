@@ -46,10 +46,21 @@ def _find_layer_shell_lib() -> str | None:
     return None
 
 
+def _wants_overlay() -> bool:
+    """ui.panel_style: "window" (default) is a normal floating window the compositor can move with
+    Super+drag; "overlay" pins a layer-shell surface to the top-right corner, which cannot be moved."""
+    try:
+        from .. import config as cfgmod
+
+        return cfgmod.load().get("ui.panel_style") == "overlay"
+    except Exception:  # noqa: BLE001 - a broken config must not stop the panel from starting
+        return False
+
+
 def ensure_layer_shell_preload(argv: list[str] | None = None) -> bool:
     """Re-exec with LD_PRELOAD=libgtk4-layer-shell when needed. Returns False if no re-exec is required."""
     current = os.environ.get("LD_PRELOAD", "")
-    if "libgtk4-layer-shell" in current or os.environ.get(ENV_NO_LAYER):
+    if "libgtk4-layer-shell" in current or os.environ.get(ENV_NO_LAYER) or not _wants_overlay():
         return False
     lib = _find_layer_shell_lib()
     if not lib:

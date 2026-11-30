@@ -61,7 +61,7 @@ DEFAULTS: dict[str, Any] = {
     },
     "memory": {"enabled": True, "db": "~/.local/share/screenai/memory.sqlite",
                "project": "screenai-assistant", "briefing_tokens": 400},
-    "ui": {"show_notification": True, "notification_duration": 12000, "panel": True},
+    "ui": {"show_notification": True, "notification_duration": 12000, "panel": True, "panel_style": "window"},
 }
 
 # Tables whose keys are user-defined (no unknown-key warnings inside them).
@@ -219,6 +219,8 @@ class Config:
                 problems.append(f"sites.{name} debe contener {{q}} donde va la búsqueda")
         if self.get("tts.engine") not in ("piper", "espeak", "none"):
             problems.append("tts.engine debe ser piper|espeak|none")
+        if self.get("ui.panel_style") not in ("window", "overlay"):
+            problems.append("ui.panel_style debe ser window|overlay")
         if self.get("stt.engine") not in ("auto", "gemini", "openai", "whisper"):
             problems.append("stt.engine debe ser auto|gemini|openai|whisper")
         return problems

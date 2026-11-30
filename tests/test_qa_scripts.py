@@ -352,3 +352,23 @@ def test_voice_without_xdg_runtime_dir_uses_private_per_user_dir(box):
     first = r.stdout.splitlines()[0].split()
     assert first[0] == "700", (r.stdout, r.stderr)
     assert "recording.pid" in r.stdout
+
+
+@needs_bwrap
+def test_voice_without_default_source_targets_first_input_and_reports_missing_mic(box):
+    common_stubs(box)
+    stub(box.bin, "wpctl", "exit 1\n")
+    stub(box.bin, "pactl", 'printf "61\\tout.monitor\\tPipeWire\\n62\\talsa_input.mic\\tPipeWire\\n"\n')
+    stub(box.bin, "pw-record", f'echo "pw-record $*" >> {box.log}\n'
+                               'echo "stream node 73 error: no target node available" >&2\n'
+                               'f="${@: -1}"\nhead -c 44 /dev/zero > "$f"\n')
+    stub(box.bin, "screenai-fake", f'echo "screenai $*" >> {box.log}\n')
+    sa = box.root / "sa"
+    sa.mkdir()
+    script = SCRIPTS / "screenai-voice.sh"
+    driver = (f'export SCREENAI_HOME={sa} SCREENAI_BIN={box.bin}/screenai-fake\n'
+              f'bash {script}\nsleep 0.8\nbash {script}\n')
+    sandbox_run(box, driver)
+    out = box.log.read_text()
+    assert "--target alsa_input.mic" in out
+    assert "No hay micrófono" in out and "screenai ask" not in out

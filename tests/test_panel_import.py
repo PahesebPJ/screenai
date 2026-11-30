@@ -25,6 +25,7 @@ def test_preload_reexecs_once_with_library(monkeypatch):
     monkeypatch.delenv("LD_PRELOAD", raising=False)
     monkeypatch.delenv(panel.ENV_NO_LAYER, raising=False)
     monkeypatch.setattr(panel, "_find_layer_shell_lib", lambda: "/usr/lib/libgtk4-layer-shell.so")
+    monkeypatch.setattr(panel, "_wants_overlay", lambda: True)
     monkeypatch.setattr(panel.os, "execve", lambda exe, argv, env: calls.append((argv, env)))
     panel.ensure_layer_shell_preload(["--hidden"])
     argv, env = calls[0]
@@ -115,3 +116,20 @@ def test_confirm_request_unblocks_waiter_thread():
     req.settle("denied")
     waiter.join(2)
     assert result == [False]
+
+
+def test_window_style_skips_layer_shell(monkeypatch):
+    calls = []
+    monkeypatch.delenv("LD_PRELOAD", raising=False)
+    monkeypatch.delenv(panel.ENV_NO_LAYER, raising=False)
+    monkeypatch.setattr(panel, "_find_layer_shell_lib", lambda: "/usr/lib/libgtk4-layer-shell.so")
+    monkeypatch.setattr(panel, "_wants_overlay", lambda: False)
+    monkeypatch.setattr(panel.os, "execve", lambda *a: calls.append(a))
+    assert panel.ensure_layer_shell_preload([]) is False and calls == []
+
+
+def test_wants_overlay_reads_config(tmp_path, monkeypatch):
+    monkeypatch.setenv("SCREENAI_CONFIG_DIR", str(tmp_path))
+    assert panel._wants_overlay() is False
+    (tmp_path / "config.toml").write_text('[ui]\npanel_style = "overlay"\n')
+    assert panel._wants_overlay() is True
