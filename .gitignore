@@ -2,8 +2,16 @@
 # ScreenAI — .gitignore
 # ============================================================
 
-# ⚠️  NUNCA subir la configuración con la API key
+# ⚠️  NUNCA subir la configuración con la API key (ni sus respaldos/temporales)
 config.toml
+config.toml.*
+!config.toml.example
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+screenai-memory*.json
+reminders.toml
 
 # Archivos temporales de captura y respuesta
 /tmp/
@@ -36,3 +44,8 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Claude Code worktrees
+.claude/
+.ruff_cache/
+.pytest_cache/
