@@ -159,8 +159,12 @@ def cmd_config(args) -> int:
         if not config.migrated:
             print("✔ la config ya está en formato v2")
             return 0
+        # Dedicated backup: the rolling .toml.bak is overwritten by every later save.
+        legacy = config.path.with_suffix(".toml.v1.bak")
+        if not legacy.exists():
+            cfgmod._write_private(legacy, config.path.read_bytes())
         cfgmod.save(config.raw, config.path)
-        print(f"✔ config migrada a v2 (respaldo en {config.path.with_suffix('.toml.bak')})")
+        print(f"✔ config migrada a v2 (respaldo de la v0.1 en {legacy})")
     elif action == "init":
         if config.path.exists() and not args.force:
             return _err(f"{config.path} ya existe (usa --force para reescribirla con valores por defecto)")

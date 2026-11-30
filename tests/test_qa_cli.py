@@ -226,6 +226,9 @@ def test_config_migrate_keeps_key_and_makes_private_backup(cfg_path, capsys):
     assert bak.exists() and stat.S_IMODE(bak.stat().st_mode) == 0o600
     assert bak.read_text() == LEGACY
     assert stat.S_IMODE(cfg_path.stat().st_mode) == 0o600
+    run(["model", "set", "fast", "gemini-4-hydrogen"], cfg_path, capsys)
+    legacy = cfg_path.with_suffix(".toml.v1.bak")
+    assert legacy.read_text() == LEGACY and stat.S_IMODE(legacy.stat().st_mode) == 0o600
     code, out, _ = run(["config", "migrate"], cfg_path, capsys)
     assert code == 0 and "v2" in out
 
